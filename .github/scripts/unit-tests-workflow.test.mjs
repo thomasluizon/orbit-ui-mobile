@@ -320,6 +320,27 @@ test("the Checks limit holds the longest measured lint with half as much again",
     `Checks stops after ${workflow.jobs.checks["timeout-minutes"] * 60} s; a measured job needed more than ${unfinishedLintSeconds} s`)
 })
 
+test("the mobile shard step limit holds the measured worst run with half as much again", () => {
+  // WHY: Vitest shards by file count, so the shard time falls with the shard count. 4 of the last 60 main runs timed out the 660 s step of a 2-shard matrix at 652 to 672 s. https://github.com/thomasluizon/orbit-tickets/issues/2469
+  const unfinishedTwoShardSeconds = 672
+  const measuredShardCount = 2
+  const projectedSeconds = unfinishedTwoShardSeconds * measuredShardCount / mobileShardCount
+  const step = stepNamed(workflow.jobs["mobile-tests"].steps, "Run mobile shard with coverage")
+  assert.ok(step["timeout-minutes"] * 60 >= projectedSeconds * 1.5,
+    `the mobile shard step stops after ${step["timeout-minutes"] * 60} s; ${mobileShardCount} shards project ${projectedSeconds} s, and the limit needs ${projectedSeconds * 1.5} s`)
+  assert.ok(workflow.jobs["mobile-tests"]["timeout-minutes"] >= step["timeout-minutes"] + 3, "the job limit holds the step limit plus setup and reports")
+})
+
+test("no required check names a sharded job, so a shard count change never renames a required check", () => {
+  // WHY: Mobile unit changed from 2 to 3 shards, and a required context `Mobile unit (1/2)` would then never report. .github/required-checks.json is the list that the driver applies to the branch protection. https://github.com/thomasluizon/orbit-tickets/issues/2469
+  const required = JSON.parse(readFileSync(join(root, ".github/required-checks.json"), "utf8")).checks.map((check) => check.context)
+  for (const context of required) assert.doesNotMatch(context, /\(\d+\/\d+\)|\$\{\{/, `${context} names a shard`)
+  for (const [id, job] of Object.entries(workflow.jobs)) {
+    if (job.strategy?.matrix === undefined) continue
+    assert.ok(!required.includes(job.name ?? id), `${id} has a matrix, so its check name changes with the matrix and must not be required`)
+  }
+})
+
 test("every pull request distributes Chromium without increasing browser concurrency on a runner", () => {
   const web = workflow.jobs["web-tests"]
   assert.equal(web.strategy["fail-fast"], false)
