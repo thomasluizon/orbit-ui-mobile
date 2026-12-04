@@ -1748,6 +1748,17 @@ export const PostApiChatReadsRefreshResponse = zod.object({
 })
 
 
+export const PostApiChatBlocksBlockIdCloseParams = zod.object({
+  "blockId": zod.uuid()
+})
+
+export const PostApiChatBlocksBlockIdCloseHeader = zod.object({
+  "api-version": zod.string().optional()
+})
+
+export const PostApiChatBlocksBlockIdCloseResponse = zod.void()
+
+
 export const GetApiChatRecordsKindParams = zod.object({
   "kind": zod.string()
 })
@@ -4646,6 +4657,15 @@ export const PostApiChatHabitSuggestionsPreviewResponse = zod.object({
   "toolCallId": zod.string().nullish(),
   "pendingOperationId": zod.uuid().nullish()
 }))
+})]).optional(),
+  "nextAction": zod.union([zod.null(),zod.object({
+  "offerKey": zod.string(),
+  "kind": zod.string(),
+  "label": zod.string(),
+  "surface": zod.string().nullish(),
+  "prompt": zod.string().nullish(),
+  "entityId": zod.uuid().nullish(),
+  "date": zod.iso.date().nullish()
 })]).optional()
 })
 
@@ -4835,6 +4855,15 @@ export const PostApiChatHabitSuggestionsPreviewAllResponse = zod.object({
   "toolCallId": zod.string().nullish(),
   "pendingOperationId": zod.uuid().nullish()
 }))
+})]).optional(),
+  "nextAction": zod.union([zod.null(),zod.object({
+  "offerKey": zod.string(),
+  "kind": zod.string(),
+  "label": zod.string(),
+  "surface": zod.string().nullish(),
+  "prompt": zod.string().nullish(),
+  "entityId": zod.uuid().nullish(),
+  "date": zod.iso.date().nullish()
 })]).optional()
 })
 
